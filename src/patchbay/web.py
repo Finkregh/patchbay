@@ -6124,7 +6124,7 @@ def ops_pins_dont_pin(body: Any = Body(None)):
 # The graph proxy and the snapshot generator ask the statistics registry;
 # LibreNMS is one backend, Grafana/Prometheus another. Keep these names on
 # web for existing callers and tests.
-from .stats import (DEFAULT_BACKEND, DEVICE_GRAPH_TYPES, GRAPH_IMAGES, GRAPH_TYPES,
+from .stats import (DEVICE_GRAPH_TYPES, GRAPH_IMAGES, GRAPH_TYPES,
                     GraphSourceError, backend_for, fetch_graph_image)
 
 

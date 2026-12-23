@@ -68,6 +68,11 @@ from ..sources import SOURCES
 from . import register
 
 NAME = "omada"
+
+
+def source_name() -> str:
+    return NAME
+
 DEFAULT_SITE = "Default"
 PAGE_SIZE = 100
 MAX_PAGES = 200
