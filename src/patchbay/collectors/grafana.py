@@ -14,6 +14,7 @@ import sqlite3
 
 from .. import source_kinds, stats
 from ..config import Settings
+from ..sources import SOURCES
 from . import register
 
 
