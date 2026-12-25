@@ -659,7 +659,7 @@ def _merge_group(conn: sqlite3.Connection, rows: list[sqlite3.Row],
             # a port's rated speed (#298) is a fact about the port, not its
             # present state: it folds like identity
             fields = {f: dup[f] for f in ("ifindex", "mac", "description", "ip", "ip6",
-                                          "rated_speed_bps")
+                                          "rated_speed_bps", "port_kind")
                       if dup[f] is not None and (fresher or cur[f] is None)}
             # who reported the port (#485) is a fact about it, like
             # identity: each row's latest word, whatever its age. A row any

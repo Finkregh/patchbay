@@ -4,7 +4,7 @@ import sqlite3
 
 import pytest
 
-from patchbay import db, settings_view
+from patchbay import db, normalize, settings_view
 from patchbay.ports import interface_kind, port_kind
 
 
@@ -30,6 +30,19 @@ def test_stored_port_kind_wins_over_the_name_rule():
 
     port = settings_view.lookup(conn, "ap-office")["ports"]
     assert [p["v"] for p in port] == ["eth0.2"]
+    conn.close()
+
+
+def test_merging_a_duplicate_device_keeps_the_stored_port_kind():
+    conn = _conn()
+    librenms = db.upsert_device(conn, name="ap-office", source="librenms", role="ap")
+    db.upsert_interface(conn, device_id=librenms, name="eth0.1", source="librenms")
+    omada = db.upsert_device(conn, name="AP-Office", source="omada", role="ap")
+    db.upsert_interface(conn, device_id=omada, name="eth0.1", source="omada",
+                        port_kind="physical")
+    normalize.normalize(conn)
+    row = conn.execute("SELECT * FROM interfaces WHERE name = 'eth0.1'").fetchone()
+    assert interface_kind(row) == "physical"
     conn.close()
 
 
