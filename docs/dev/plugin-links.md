@@ -18,7 +18,9 @@ For example, only a physical port can be a spare one:
 | anything else | physical |
 
 Use the names that the device itself uses. If one of them reads as another kind, such as a physical
-port that ends in `.1`, write it with another separator, and the same way in every call.
+port that ends in `.1`, set `port_kind` on the interface when you write it; the stored kind wins
+wherever patchbay decides what a port is. Otherwise write it with another separator, and the same
+way in every call.
 
 ## Link source tiers
 

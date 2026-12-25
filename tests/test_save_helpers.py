@@ -647,7 +647,9 @@ def test_a_plugin_writes_only_as_itself(conn, source):
 def test_an_upsert_takes_the_fields_it_lists(conn, up, known):
     db.upsert_device(conn, name="a", source="x")
     for f in known:
-        up(conn, **{f: "up" if f.endswith("status") else 1})
+        value = ("up" if f.endswith("status") else
+                 "physical" if f == "port_kind" else 1)
+        up(conn, **{f: value})
     for f in ("nonsense", "last_seen) VALUES ('x', 'y', 1) --", "id", "hostname_lent", "others_seen"):
         with pytest.raises(TypeError, match="has no field"):
             up(conn, **{f: 1})

@@ -908,7 +908,8 @@ def device(name: str, show_all: bool = False, port: str | None = None) -> Device
         stale = p["name"] in page["stale_ports"]
         built.append(Port(
             name=p["name"],
-            kind="vnic" if device_view.is_vnic(p["name"]) else port_kind(p["name"]),
+            kind=("vnic" if device_view.is_vnic(p["name"])
+                  else port_kind(p["name"], _col(p, "port_kind"))),
             oper_status=p["oper_status"], admin_status=p["admin_status"],
             speed_bps=p["speed_bps"], speed=attention.human_speed(p["speed_bps"]),
             last_speed_bps=p["last_speed_bps"] or None,

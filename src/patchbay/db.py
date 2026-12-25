@@ -25,7 +25,7 @@ from typing import Any, Callable, Iterable, Iterator
 from urllib.parse import quote
 
 from . import config_document, readonly, redact, release, upgrade_notes
-from .ports import link_rate
+from .ports import PORT_KINDS, link_rate
 
 log = logging.getLogger(__name__)
 
@@ -113,6 +113,7 @@ CREATE TABLE IF NOT EXISTS interfaces (
     last_speed_bps INTEGER,
     rated_speed_bps INTEGER,
     last_speed_at REAL,
+    port_kind TEXT,
     UNIQUE (device_id, name)
 );
 CREATE TABLE IF NOT EXISTS links (
@@ -1144,6 +1145,9 @@ def init(conn: sqlite3.Connection) -> None:
             raise sqlite3.DatabaseError(release.why_incomplete(lacks))
     conn.executescript(SCHEMA)
     _mark_guessed_roles(conn)
+    icols = {r[1] for r in conn.execute("PRAGMA table_info(interfaces)")}
+    if "port_kind" not in icols:  # a collector's word on the port kind
+        conn.execute("ALTER TABLE interfaces ADD COLUMN port_kind TEXT")
     _drop_removed_expect(conn)
     _drop_replaced_indexes(conn)
     _name_row_sources(conn, came_from)
@@ -1984,7 +1988,7 @@ DEVICE_FIELDS = ("mgmt_ip", "vendor", "model", "os", "role", "status", "parent",
                  "temperature", "cpus", "mem_bytes")
 INTERFACE_FIELDS = ("ifindex", "admin_status", "oper_status", "speed_bps", "mac", "description",
                     "last_change", "in_bps", "out_bps", "ip", "ip6", "last_speed_bps",
-                    "rated_speed_bps")
+                    "rated_speed_bps", "port_kind")
 ENDPOINT_FIELDS = ("ip", "hostname", "device", "interface", "vlan")
 SUBNET_FIELDS = ("description", "vlan")
 
@@ -2088,6 +2092,8 @@ def _values(helper: str, fields: Mapping[str, Any], numbers: tuple[str, ...],
             v = _status(what, v, OPER_STATUSES, lenient)
         elif f == "admin_status":
             v = _status(what, v, ADMIN_STATUSES, lenient)
+        elif f == "port_kind":
+            v = _status(what, v, PORT_KINDS, lenient)
         else:
             v = _text(what, v)
         out[f] = v

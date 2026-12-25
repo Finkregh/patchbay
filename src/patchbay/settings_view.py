@@ -856,11 +856,12 @@ class Known:
     def port_choices(self, device: str) -> list[dict[str, str]]:
         """The ports a cable can end on, and trunk bundles."""
         rows = [r for r in self._conn.execute(
-            "SELECT name, oper_status, speed_bps, description, last_seen FROM interfaces "
-            "WHERE device_id = ?", (self._ids.get(device),))
-            if r[0] != "?" and port_kind(r[0]) in ("physical", "lag")]
+            "SELECT name, oper_status, speed_bps, description, last_seen, port_kind "
+            "FROM interfaces WHERE device_id = ?", (self._ids.get(device),))
+            if r[0] != "?" and port_kind(r[0], r[5]) in ("physical", "lag")]
         out = []
-        for name, status, speed, description, seen in sorted(rows, key=lambda r: natural(r[0])):
+        for name, status, speed, description, seen, _kind in sorted(
+                rows, key=lambda r: natural(r[0])):
             if seen_stale(seen):
                 # no source reports it lately (#491): its last status is no
                 # word about now

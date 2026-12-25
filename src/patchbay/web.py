@@ -754,9 +754,9 @@ def dashboard(request: Request):
         # the devices that "all ports" lists, so the two counts agree (#618)
         fabric_names = {d["name"] for d in fabric}
         for r in conn.execute(
-                "SELECT d.name AS dev, i.name AS iface FROM interfaces i "
+                "SELECT d.name AS dev, i.name AS iface, i.port_kind FROM interfaces i "
                 "JOIN devices d ON d.id = i.device_id"):
-            if r["dev"] in fabric_names and port_kind(r["iface"]) == "physical":
+            if r["dev"] in fabric_names and port_kind(r["iface"], r["port_kind"]) == "physical":
                 per_device[r["dev"]] = per_device.get(r["dev"], 0) + 1
         ep_by_source = {r["source"]: r["n"] for r in conn.execute(
             "SELECT source, COUNT(*) AS n FROM endpoints GROUP BY source")}
@@ -6356,7 +6356,7 @@ def all_ports(request: Request, state: str | None = None,
                 "ORDER BY name", roles):
             ports = [p for p in conn.execute(
                 "SELECT * FROM interfaces WHERE device_id = ? ORDER BY ifindex, name",
-                (d["id"],)) if port_kind(p["name"]) == "physical"]
+                (d["id"],)) if port_kind(p["name"], p["port_kind"]) == "physical"]
             n_total += len(ports)
             # ports no source has reported lately (#485): their status is
             # their last, so none counts as up

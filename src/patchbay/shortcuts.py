@@ -23,7 +23,7 @@ from . import chosen_roles, link_sources, settings_store as store
 from .device_view import TOPO_ROLES
 from .link_sources import NOT_CABLE
 from .normalize import NETWORK_ROLES, canonical_name, declared_name_resolver, unmanaged_feeds
-from .ports import port_kind
+from .ports import interface_kind
 from .routed import rail_names
 from .settings_nav import setting_section
 from .settings_view import row_ids
@@ -194,7 +194,7 @@ class Shortcuts:
                                        | found.get(p["description"] or p["name"], set()),
                                        # a VM's NIC ends on a virtual switch
                                        cabled=not d["parent"])
-                 for p in page["ports"] if port_kind(p["name"]) in ("physical", "lag")}
+                 for p in page["ports"] if interface_kind(p) in ("physical", "lag")}
         declared = [x["source"] == "declared" for x in page["links"]]
         return {
             "own": (self.unmanaged_switch(name) if d["role"] == "unmanaged-switch"

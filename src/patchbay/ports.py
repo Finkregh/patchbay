@@ -16,11 +16,28 @@ _PORT_KINDS: list[tuple[str, re.Pattern[str]]] = [
 ]
 
 
-def port_kind(name: str) -> str:
+PORT_KINDS = ("physical", "lag", "vlan", "kernel", "virtual")
+
+
+def port_kind(name: str, stored: str | None = None) -> str:
+    """What a port is. A collector that knows better than the name may
+    store a kind on the interface (`db.upsert_interface(..., port_kind=...)`);
+    that wins over the name rules."""
+    if stored in PORT_KINDS:
+        return stored
     for kind, pat in _PORT_KINDS:
         if pat.match(name or ""):
             return kind
     return "physical"
+
+
+def interface_kind(interface: Any) -> str:
+    """`port_kind` for a row or mapping that may carry a stored `port_kind`."""
+    try:
+        stored = interface["port_kind"]
+    except (KeyError, IndexError, TypeError):
+        stored = None
+    return port_kind(interface["name"], stored)
 
 
 # an out-of-band management port by its name: Arista's Management1, Nexus's

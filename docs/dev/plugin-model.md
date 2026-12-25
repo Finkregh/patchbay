@@ -70,6 +70,7 @@ raise `TypeError`.
 | `ifindex` | number: SNMP's index of the port |
 | `mac`, `description` | text. `""` clears a text field, and `None` doesn't |
 | `ip`, `ip6` | an address, with or without a prefix. It wins over the one that LibreNMS lists: see [Interface addresses](plugin-devices.md#interface-addresses) |
+| `port_kind` | `physical`, `lag`, `vlan`, `kernel`, or `virtual`. Optional; a collector that knows the port kind from its own data sets it, and it wins over the name rule in [Links and ports](plugin-links.md#port-names) |
 
 If your source reports current rates, pass `reports_rates=True`. A rate of `None` then clears the
 stored one. Without it, `None` keeps the last rate.

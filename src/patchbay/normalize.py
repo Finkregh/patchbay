@@ -942,10 +942,10 @@ def _fill_single_port_links(conn: sqlite3.Connection) -> None:
         rows = conn.execute(
             f"SELECT id, {side_dev} AS dev FROM links WHERE {side_if} = '?'").fetchall()
         for r in rows:
-            names = [x[0] for x in conn.execute(
-                "SELECT i.name FROM interfaces i JOIN devices d ON d.id = i.device_id "
-                "WHERE d.name = ?", (r["dev"],)).fetchall()]
-            physical = [n for n in names if port_kind(n) == "physical"]
+            names = [tuple(x) for x in conn.execute(
+                "SELECT i.name, i.port_kind FROM interfaces i "
+                "JOIN devices d ON d.id = i.device_id WHERE d.name = ?", (r["dev"],)).fetchall()]
+            physical = [n for n, k in names if port_kind(n, k) == "physical"]
             if len(physical) == 1:
                 _rewrite_link_field(conn, r["id"], side_if, physical[0])
 
@@ -1355,19 +1355,22 @@ def _place_endpoints_and_infer(conn: sqlite3.Connection,
             linked.add((r["dev"], r["ifname"]))
     # interface MAC -> (owner device, interface name)
     if_by_mac: dict[str, tuple[str, str]] = {}
+    iface_kinds: dict[tuple[str, str], str] = {}
     self_macs: set[str] = set()
     for r in conn.execute(
-            "SELECT d.name AS dev, i.name AS iface, i.mac FROM interfaces i "
+            "SELECT d.name AS dev, i.name AS iface, i.mac, i.port_kind FROM interfaces i "
             "JOIN devices d ON d.id = i.device_id WHERE i.mac IS NOT NULL"):
         m = canon_mac(r["mac"])
         if not m:
             continue
+        iface_kinds[(r["dev"], r["iface"])] = r["port_kind"]
         # several interfaces can share one MAC (ESXi gives vmk0 its backing
         # pnic's address). Prefer the physical one: it's the actual cable end,
         # and without this the winner would depend on row order.
         prev = if_by_mac.get(m)
-        if prev is None or (port_kind(prev[1]) != "physical"
-                            and port_kind(r["iface"]) == "physical"):
+        prev_kind = port_kind(prev[1], iface_kinds.get(prev)) if prev else None
+        if prev is None or (prev_kind != "physical"
+                            and port_kind(r["iface"], r["port_kind"]) == "physical"):
             if_by_mac[m] = (r["dev"], r["iface"])
         self_macs.add(m)
 
@@ -1741,13 +1744,13 @@ def _apply_vnic_vlans(conn: sqlite3.Connection) -> int:
     conn.execute(f"DELETE FROM port_vlans WHERE source IN ({marks(made)})", made)
     have = {(r["device"], r["interface"]) for r in conn.execute(
         "SELECT device, interface FROM port_vlans")}
-    sharing: dict[str, list[tuple[str, str]]] = {}
+    sharing: dict[str, list[tuple[str, str, str | None]]] = {}
     for r in conn.execute(
-            "SELECT d.name AS dev, i.name AS iface, i.mac FROM interfaces i "
+            "SELECT d.name AS dev, i.name AS iface, i.mac, i.port_kind FROM interfaces i "
             "JOIN devices d ON d.id = i.device_id WHERE i.mac IS NOT NULL"):
         m = canon_mac(r["mac"])
         if m:
-            sharing.setdefault(m, []).append((r["dev"], r["iface"]))
+            sharing.setdefault(m, []).append((r["dev"], r["iface"], r["port_kind"]))
     # Several interfaces can share one MAC. ESXi gives vmk0 its backing
     # pnic's address, and a port group describes the vmk, never the pnic:
     # tagging vmnic0 would turn the host's uplink into an access port and
@@ -1762,10 +1765,12 @@ def _apply_vnic_vlans(conn: sqlite3.Connection) -> int:
     rank = {"physical": 0, "kernel": 1}
     by_mac: dict[str, tuple[str, str]] = {}
     for m, cands in sharing.items():
-        kern = {d for d, i in cands if port_kind(i) == "kernel"}
-        cands = [(d, i) for d, i in cands
-                 if port_kind(i) != "physical" or d not in kern]
-        by_mac[m] = min(cands, key=lambda c: (rank.get(port_kind(c[1]), 2), c))
+        kinds = {(d, i): k for d, i, k in cands}
+        kern = {d for d, i, k in cands if port_kind(i, k) == "kernel"}
+        left = [(d, i) for d, i, k in cands
+                if port_kind(i, k) != "physical" or d not in kern]
+        by_mac[m] = min(left, key=lambda c: (
+            rank.get(port_kind(c[1], kinds.get(c)), 2), c))
     known = {r["vid"] for r in conn.execute("SELECT vid FROM vlans")}
     n = 0
     for r in conn.execute("SELECT mac, vid, source FROM vnic_vlans"):

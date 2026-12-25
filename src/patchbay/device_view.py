@@ -20,7 +20,7 @@ import sqlite3
 from typing import Callable, Iterable
 
 from .normalize import no_vlan_ports
-from .ports import port_kind
+from .ports import interface_kind
 from .source_kinds import port_group_source, port_group_sources
 from .timefmt import local_time
 
@@ -593,7 +593,7 @@ def device_page(conn: sqlite3.Connection, name: str, capacities: dict,
     ports = []
     hidden: dict[str, int] = {}
     for p in all_ports:
-        kind = port_kind(p["name"])
+        kind = interface_kind(p)
         # physical and hypervisor kernel ports always shown (the latter
         # carry the management addresses); other logical ports only while up
         if show_all or kind in ("physical", "kernel") or p["oper_status"] == "up":
@@ -605,11 +605,11 @@ def device_page(conn: sqlite3.Connection, name: str, capacities: dict,
     # the Ports table reading as the physical NICs it is.
     # A VM's virtual NICs come apart from them (#430): each attaches to a
     # port group, and has a VLAN to show.
-    kernel_ports = [p for p in ports if port_kind(p["name"]) == "kernel"
+    kernel_ports = [p for p in ports if interface_kind(p) == "kernel"
                     and not is_vnic(p["name"])]
     vnic_ports = [p for p in ports if is_vnic(p["name"])]
     if kernel_ports or vnic_ports:
-        ports = [p for p in ports if port_kind(p["name"]) != "kernel"]
+        ports = [p for p in ports if interface_kind(p) != "kernel"]
     port_vlans, port_roles = port_vlan_views(
         conn, dev["name"], ports + vnic_ports + kernel_ports)
     from .attention import is_down_status

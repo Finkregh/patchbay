@@ -535,9 +535,9 @@ class OxidizedCollector:
                 # FastIron: ports untagged in no VLAN sit in the default VLAN
                 untagged_elsewhere = {i for i, v, t in rows if not t and v != 1}
                 physical = [x[0] for x in conn.execute(
-                    "SELECT DISTINCT i.name FROM interfaces i "
+                    "SELECT DISTINCT i.name, i.port_kind FROM interfaces i "
                     "JOIN devices d ON d.id = i.device_id WHERE d.name IN (?, ?)",
-                    (dev, resolve(dev))) if port_kind(x[0]) == "physical"]
+                    (dev, resolve(dev))) if port_kind(x[0], x[1]) == "physical"]
                 rows += [(p, 1, False) for p in physical
                          if p not in untagged_elsewhere
                          and not any(r0 == p and v0 == 1 for r0, v0, _ in rows)]

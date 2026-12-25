@@ -393,7 +393,8 @@ def generate(settings: Settings) -> str:
                 "JOIN devices d ON d.id = i.device_id ORDER BY i.ifindex, i.name"):
             # same visibility rule as the device page: physical and kernel
             # ports always, other logical ones only while up
-            if port_kind(r["name"]) in ("physical", "kernel") or r["oper_status"] == "up":
+            if port_kind(r["name"], r["port_kind"]) in ("physical", "kernel") \
+                    or r["oper_status"] == "up":
                 ports_by_dev.setdefault(r["dev"], []).append(dict(r))
         map_vars = reporters.for_map(conn)
         links = [dict(r) for r in conn.execute(

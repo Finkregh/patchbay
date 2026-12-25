@@ -59,7 +59,7 @@ import sqlite3
 from . import db, device_view, link_sources
 from .attention import DEVICE_STALE_S, PORT_DOWN_STATES, human_age, human_speed
 from .link_sources import KNOWN_CABLE
-from .ports import best_speed, is_management, natural, port_kind
+from .ports import best_speed, interface_kind, is_management, natural
 
 # the roles whose ports a cable moves to, whose VLANs say what a port
 # carries, and whose cables to each other carry VLANs: a router or a
@@ -358,7 +358,8 @@ class Spares:
             if self._role(dev) not in SWITCH_ROLES or device_view.device_gone(drow):
                 continue
             busy = self.busy.get(dev, set())
-            physical = [p for p in self.ports.get(dev, []) if port_kind(p["name"]) == "physical"]
+            physical = [p for p in self.ports.get(dev, [])
+                        if interface_kind(p) == "physical"]
             # a fresh switch whose ports are all stale: its port list stopped
             # coming, and its spares are counted, not dropped unsaid
             listless = bool(physical) and all(
@@ -613,7 +614,7 @@ def for_snapshot(conn: sqlite3.Connection, settings=None) -> dict[str, list[dict
     for dev in sorted(spares.devices):
         switch = spares._role(dev) in SWITCH_ROLES
         for p in sorted(spares.ports.get(dev, []), key=lambda p: natural(p["name"])):
-            if port_kind(p["name"]) != "physical":
+            if interface_kind(p) != "physical":
                 continue
             if spares.alerting(dev, p["name"]) or (switch and spares.far_ends(dev, p["name"])):
                 out.setdefault(dev, []).append(
