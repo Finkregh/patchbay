@@ -10,7 +10,7 @@ from urllib.parse import urlsplit
 import httpx
 import pytest
 
-from patchbay import db
+from patchbay import db, snapshot
 from patchbay.collectors import omada
 
 FIXTURES = Path(__file__).parent / "fixtures" / "omada"
@@ -421,6 +421,21 @@ def test_ap_port_context_model_and_generic_rules():
         {"model": "Unknown-AP", "mac": "02-00-00-00-00-04"},
         {"br0": "02:00:00:00:00:04"})
     assert ctx["uplink"] == "br0"
+
+
+def test_omada_marks_all_existing_ap_eth_ports_physical(conn, clean_env, monkeypatch):
+    dev = db.upsert_device(conn, name="ap-office", source="librenms", role="ap")
+    for name in ("eth0.1", "eth0.2", "eth0.3", "eth0.4"):
+        db.upsert_interface(conn, device_id=dev, name=name, source="librenms")
+    conn.commit()
+    _collect(conn, clean_env, monkeypatch)
+    rows = {r["name"]: r["port_kind"] for r in conn.execute(
+        "SELECT i.name, i.port_kind FROM interfaces i "
+        "JOIN devices d ON d.id = i.device_id WHERE d.name = 'ap-office'")}
+    assert rows["eth0.1"] == "physical"
+    assert rows["eth0.2"] == "physical"
+    assert rows["eth0.3"] == "physical"
+    assert rows["eth0.4"] == "physical"
 
 
 def test_omada_switch_port_names_prefer_existing_snmp_spelling(

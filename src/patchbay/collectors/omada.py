@@ -1562,6 +1562,14 @@ class OmadaCollector:
                     "WHERE d.name IN (?, ?)", (dev_name, canonical_name(dev_name)))}
                 _retire_ports(conn, dev_name, {up_iface} | ap_downlink_ports
                               | (stored & set(ap_ctx["port_map"].values())))
+            ap_port_names = {up_iface, *ap_ctx["port_map"].values()}
+            kind_rows = []
+            for pname in sorted(ap_port_names):
+                if pname and port_kind(pname) == "vlan":
+                    for target in {dev_name, canonical_name(dev_name)}:
+                        kind_rows.append((target, pname, "physical"))
+            if kind_rows:
+                db.save_port_kinds(conn, source=NAME, rows=kind_rows)
 
             # AP port_vlans rows (localVlanId -> native/untag/tag ports)
             port_vlans = fetched.get("port_vlans")
