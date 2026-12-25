@@ -214,6 +214,8 @@ def test_omada_devices_interfaces_links_and_clients(conn, clean_env, monkeypatch
     assert ifaces[("ap-office", "eth0.1")]["mac"] == "02:00:00:00:00:01"
     assert ifaces[("ap-office", "eth0.1")]["description"] == "uplink"
     assert ifaces[("ap-office", "eth0.1")]["oper_status"] == "up"
+    assert ifaces[("ap-office", "eth0.1")]["port_kind"] == "physical"
+    assert ifaces[("ap-office", "eth0.3")]["port_kind"] == "physical"
     # the AP reports 100M while its switch port says 1G: the switch wins
     assert ifaces[("ap-office", "eth0.1")]["speed_bps"] == 1_000_000_000
     assert ("ap-office", "ETH2") not in ifaces

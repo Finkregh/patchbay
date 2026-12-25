@@ -63,6 +63,7 @@ import httpx
 
 from .. import db, limits, source_kinds
 from ..config import Settings
+from ..ports import port_kind
 from ..sources import SOURCES
 from . import register
 
@@ -785,6 +786,13 @@ def _ap_port_context(device: dict, existing: dict[str, str | None]) -> dict[str,
             "ignored": ignored, "existing": existing_fold}
 
 
+def _ap_port_fields(name: str) -> dict[str, str]:
+    """The stored port kind for an AP physical port. The SNMP identity of
+    an MT7530 wall AP port is ``eth0.N``, which the name rule would call a
+    VLAN sub-interface; Omada knows these are the hardware ports."""
+    return {"port_kind": "physical"} if port_kind(name) == "vlan" else {}
+
+
 def _ap_resolve_port(ctx: dict[str, Any], label: Any) -> str | None:
     """Map an Omada hardware label or SNMP port name to the AP's canonical
     interface; None for an ignored netdev."""
@@ -1484,6 +1492,7 @@ class OmadaCollector:
                     reports_rates=True, oper_status=oper, admin_status=admin,
                     speed_bps=speed, in_bps=in_bps, out_bps=out_bps,
                     mac=ap_mac, description=None if up_existing else "uplink",
+                    **_ap_port_fields(up_iface),
                 )
                 db.record_rates(
                     conn, dev_name, up_iface, in_bps=in_bps, out_bps=out_bps,
@@ -1519,7 +1528,8 @@ class OmadaCollector:
                 # no wired uplink reported: still keep the AP's identity port
                 db.upsert_interface(conn, device_id=dev_id, name=up_iface,
                                     source=NAME, mac=ap_mac,
-                                    description=None if up_existing else "uplink")
+                                    description=None if up_existing else "uplink",
+                                    **_ap_port_fields(up_iface))
 
             # AP wired downlink ports (identity only: clients or port-vlans tell)
             ap_downlink_ports: set[str] = set()
@@ -1542,7 +1552,8 @@ class OmadaCollector:
             for pname in sorted(ap_downlink_ports - {up_iface}):
                 if pname not in ap_existing:
                     db.upsert_interface(conn, device_id=dev_id, name=pname,
-                                        source=NAME, description="wired downlink")
+                                        source=NAME, description="wired downlink",
+                                        **_ap_port_fields(pname))
             # A downlink can be known only from a client on it, so a port of this
             # model stays when the client leaves.
             if live and FAILED not in (uplink_result, fetched.get("port_vlans")):
