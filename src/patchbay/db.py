@@ -2295,6 +2295,24 @@ def upsert_interface(conn: sqlite3.Connection, *, device_id: int, name: str,
         _claim_addresses(conn, device_id, name, claimed)
 
 
+def save_port_kinds(conn: sqlite3.Connection, *, source: str,
+                    rows: Iterable[tuple[str, str, str]]) -> None:
+    """Store what a collector knows a port is, on interfaces another source
+    already created. Rows are `(device, interface, port_kind)`; liveness and
+    last_seen are left alone because this says what the port is, not that it
+    is there now."""
+    _own(source)
+    for device, interface, kind in rows:
+        dev = _text("save_port_kinds: device", device)
+        iface = _text("save_port_kinds: interface", interface)
+        if not dev or not iface:
+            raise ValueError("save_port_kinds: device and interface are required")
+        kind = _status("save_port_kinds: port_kind", kind, PORT_KINDS)
+        conn.execute(
+            "UPDATE interfaces SET port_kind = ? WHERE name = ? AND device_id IN "
+            "(SELECT id FROM devices WHERE name = ?)", (kind, iface, dev))
+
+
 def upsert_link(conn: sqlite3.Connection, *, a_device: str, a_interface: str,
                 b_device: str, b_interface: str, source: str) -> None:
     _own(source, "lldp")        # what a device itself says, whoever asked it

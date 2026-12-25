@@ -25,6 +25,10 @@ list on every poll, in one call:
 | `db.save_passthroughs(conn, source=…, rows=…)` | `(device, interface, device, interface)` | see [Pass-throughs](plugin-bridges.md#pass-throughs) |
 | `db.save_links(conn, source=…, rows=…, unread=…)` | `(device, interface, device, interface)` | see [Replace your links](plugin-links.md#replace-your-links) |
 
+To mark the kind of ports that another source created, without replacing anything,
+call `db.save_port_kinds(conn, source=…, rows=[(device, interface, kind), …])`. It
+updates only existing ports and leaves their liveness and `last_seen` alone.
+
 These remove what your source no longer lists. `keep` is what it lists now:
 
 | Helper | What it removes |
