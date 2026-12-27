@@ -76,19 +76,59 @@
           );
       };
 
-      devShells = forAllSystems (pkgs: {
-        default = pkgs.mkShell {
-          packages = with pkgs; [
-            python3
-            uv
-            ruff
-            nixfmt-rfc-style
-          ];
-          shellHook = ''
-            echo "patchbay dev shell — use 'uv sync --locked --all-extras' for the Python environment"
-          '';
-        };
-      });
+      devShells = forAllSystems (
+        pkgs:
+        let
+          python = pkgs.python3.withPackages (
+            ps: with ps; [
+              # runtime + web extras
+              cryptography
+              dulwich
+              httpx
+              python-dotenv
+              pyvmomi
+              fastapi
+              uvicorn
+              jinja2
+              mcp
+              python-multipart
+              # dev extras (pytest-xdist is what CI runs)
+              pytest
+              pytest-xdist
+            ]
+          );
+        in
+        {
+          default = pkgs.mkShell {
+            packages = [
+              python
+              pkgs.uv
+              # formatting / linting / tests
+              pkgs.ruff
+              pkgs.shellcheck
+              pkgs.nixfmt-rfc-style
+              pkgs.nodejs # tests/test_routed_drawing.py runs the map JS in Node
+              pkgs.git
+              pkgs.curl
+              pkgs.jq
+              pkgs.openssh # ssh-keygen for config-backup history tests
+              pkgs.sqlite
+              # container/stack checks from scripts/*.sh
+              pkgs.podman
+              pkgs.podman-compose
+              pkgs.docker-client
+              pkgs.docker-compose
+            ];
+            shellHook = ''
+              export PYTHONPATH="$PWD/src''${PYTHONPATH:+:$PYTHONPATH}"
+              echo "patchbay dev shell"
+              echo "  pytest -q -n auto   # unit + page-smoke tests, no network"
+              echo "  patchbay demo --db /tmp/demo.db && PATCHBAY_DB=/tmp/demo.db patchbay web"
+              echo "  uv sync --locked --all-extras   # optional, rebuilds .venv from uv.lock"
+            '';
+          };
+        }
+      );
 
       formatter = forAllSystems (pkgs: pkgs.nixfmt-rfc-style);
     };

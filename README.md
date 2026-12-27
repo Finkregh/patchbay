@@ -174,6 +174,17 @@ Every variable in `.env` is optional. A checkout runs only what you start, so
 or launchd, or run `patchbay poller`. See
 [Environment variables](docs/environment.md).
 
+## Nix package and NixOS module
+
+Patchbay has a native Nix flake with a NixOS module and plugin support:
+
+```sh
+nix run .#patchbay -- --help
+```
+
+See [docs/nix.md](docs/nix.md) for the NixOS configuration example, plugin
+packaging, and the development shell.
+
 ## Roadmap
 
 Each release upgrades from 0.49.0 or later. 0.90.0 is the release candidate for
