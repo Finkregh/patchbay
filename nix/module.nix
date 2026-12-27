@@ -17,12 +17,16 @@ let
     if cfg.plugins == [ ] then
       cfg.package
     else
-      pkgs.writeShellScriptBin "patchbay" ''
-        export PYTHONPATH="${
-          pkgs.lib.makeSearchPath "lib/python${pkgs.python3.pythonVersion}/site-packages" (
-            [ cfg.package ] ++ cfg.plugins
+      let
+        allPackages = [ cfg.package ] ++ cfg.plugins;
+        pythonPath = pkgs.lib.makeSearchPath "lib/python${pkgs.python3.pythonVersion}/site-packages" (
+          pkgs.lib.unique (
+            allPackages ++ pkgs.lib.concatMap (p: p.propagatedBuildInputs or [ ]) allPackages
           )
-        }"''${PYTHONPATH:+:$PYTHONPATH}
+        );
+      in
+      pkgs.writeShellScriptBin "patchbay" ''
+        export PYTHONPATH="${pythonPath}"''${PYTHONPATH:+:$PYTHONPATH}
         exec ${cfg.package}/bin/patchbay "$@"
       '';
 
@@ -164,16 +168,15 @@ in
       cfg.web.port
     ];
 
-    systemd.tmpfiles.rules = lib.optional (cfg.dataDir != "/var/lib/patchbay") [
-      "d ${cfg.dataDir} 0750 ${cfg.user} ${cfg.group} - -"
-    ];
+    systemd.tmpfiles.rules = lib.optional (
+      cfg.dataDir != "/var/lib/patchbay"
+    ) "d ${cfg.dataDir} 0750 ${cfg.user} ${cfg.group} - -";
 
     systemd.services.patchbay-web = lib.mkIf cfg.web.enable {
       description = "Patchbay web interface";
       wantedBy = [ "multi-user.target" ];
       after = [ "network-online.target" ];
       wants = [ "network-online.target" ];
-      inherit (commonServiceConfig) environment;
 
       serviceConfig = commonServiceConfig // {
         ExecStart = "${runtimePackage}/bin/patchbay web --host ${cfg.web.host} --port ${toString cfg.web.port}";
@@ -185,7 +188,6 @@ in
       wantedBy = [ "multi-user.target" ];
       after = [ "network-online.target" ];
       wants = [ "network-online.target" ];
-      inherit (commonServiceConfig) environment;
 
       serviceConfig = commonServiceConfig // {
         ExecStart = "${runtimePackage}/bin/patchbay poller";
