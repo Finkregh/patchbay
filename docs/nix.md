@@ -90,7 +90,8 @@ services.patchbay = {
 
 For real credentials prefer `environmentFile = "/run/secrets/patchbay.env"` or
 Patchbay's own settings in its database, rather than Nix store strings. See
-[configuration.md](configuration.md) for every variable and setting.
+[environment.md](environment.md) for every variable and [settings-file.md](settings-file.md)
+for every setting.
 
 ## Plugins
 
