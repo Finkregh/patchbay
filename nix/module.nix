@@ -19,10 +19,16 @@ let
     else
       let
         allPackages = [ cfg.package ] ++ cfg.plugins;
+        closure = builtins.genericClosure {
+          startSet = map (p: { key = p.outPath; pkg = p; }) allPackages;
+          operator = item: map (d: { key = d.outPath; pkg = d; }) (item.pkg.propagatedBuildInputs or [ ]);
+        };
+        pythonPrefix = "python${pkgs.python3.pythonVersion}-";
+        dependencyPackages = map (x: x.pkg) (
+          builtins.filter (x: pkgs.lib.hasPrefix pythonPrefix (x.pkg.name or "")) closure
+        );
         pythonPath = pkgs.lib.makeSearchPath "lib/python${pkgs.python3.pythonVersion}/site-packages" (
-          pkgs.lib.unique (
-            allPackages ++ pkgs.lib.concatMap (p: p.propagatedBuildInputs or [ ]) allPackages
-          )
+          pkgs.lib.unique (allPackages ++ dependencyPackages)
         );
       in
       pkgs.writeShellScriptBin "patchbay" ''
