@@ -538,7 +538,7 @@ register(StatsBackend(
     source=SourceSpec(
         title="Grafana", address="grafana_url",
         parts={"token": "grafana_token"},
-        vars={"grafana_url": (), "grafana_token": ()},
+        vars={"grafana_url": ("GRAFANA_URL",), "grafana_token": ("GRAFANA_TOKEN",)},
         part_labels={"token": ("Service account token", True)},
         example="https://grafana.example.net",
         hint="Create a read-only service-account token. The datasource UID is set under "
