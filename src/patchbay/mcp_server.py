@@ -830,7 +830,7 @@ def device(name: str, show_all: bool = False, port: str | None = None) -> Device
     now and estimated totals over the last 24 hours and 7 days, from the
     samples patchbay keeps. A counter the source doesn't report is null,
     not 0."""
-    from .ports import port_kind
+    from .ports import interface_kind
 
     settings = load_settings()
     # a named port must be found even where the page would hide it, and
@@ -909,7 +909,7 @@ def device(name: str, show_all: bool = False, port: str | None = None) -> Device
         built.append(Port(
             name=p["name"],
             kind=("vnic" if device_view.is_vnic(p["name"])
-                  else port_kind(p["name"], _col(p, "port_kind"))),
+                  else interface_kind(p)),
             oper_status=p["oper_status"], admin_status=p["admin_status"],
             speed_bps=p["speed_bps"], speed=attention.human_speed(p["speed_bps"]),
             last_speed_bps=p["last_speed_bps"] or None,
