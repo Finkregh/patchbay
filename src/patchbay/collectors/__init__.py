@@ -315,7 +315,8 @@ def _discover_entry_points() -> None:
 def built_in_collectors() -> dict[str, Collector]:
     """The collectors that ship with patchbay. Loads no plugin."""
     # import here so registration side effects run exactly once, lazily
-    from . import grafana, librenms, opnsense, oxidized, pfsense, phpipam, unifi, vsphere  # noqa: F401
+    from . import (grafana, librenms, omada, opnsense, oxidized, pfsense, phpipam,  # noqa: F401
+                   unifi, vsphere)
 
     return {n: c for n, c in _REGISTRY.items()
             if type(c).__module__.startswith(f"{__name__}.")}
