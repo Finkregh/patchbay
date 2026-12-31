@@ -13,6 +13,7 @@ put.
 - Device graphs and optional port-rate polling can come from Grafana and a Prometheus-compatible datasource (such as VictoriaMetrics), chosen under **Settings > Statistics**. **LibreNMS** remains the default. A reference dashboard template is in `docs/grafana-dashboard.json`.
 - Statistics backends are pluggable (`src/patchbay/stats/`): each can declare its own settings, data source, connection test, graphs, and optional port-rate polling, so a new backend is a new module with no core edits.
 - **TP-Link Omada**: patchbay reads the switches and access points of an Omada SDN controller through its Open API: their ports, cables, clients, VLANs, and config history. Add it on **Settings > Sources** with the controller's address, and the client ID and secret of an Open API application. If the controller has several sites, enter the one to read. Gateways aren't read yet. See [Omada](docs/omada.md). (#605)
+- **Authoritative** cables and aliases on **Settings** (and `authoritative = true` in the settings file): an authoritative cable wins over a conflicting live report and shows a warning, and an authoritative alias merges and retires the aliased device row while its source keeps reporting it. (#760)
 
 ### Changed
 
