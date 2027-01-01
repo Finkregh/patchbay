@@ -30,6 +30,7 @@ python3Packages.buildPythonApplication {
     cryptography
     dulwich
     httpx
+    networkx
     python-dotenv
     pyvmomi
     fastapi
